@@ -20,6 +20,7 @@ import {
   cliReleaseAssetUrl,
   cliReleaseChannelOf,
   cliReleaseIndexPageUrl,
+  cliReleaseDownloadBaseUrl,
   type CliArchivePlatformKey,
   parseChecksums,
 } from "@t3tools/shared/cliRelease";
@@ -373,7 +374,14 @@ const fetchNamedReleaseAsset = Effect.fn("cloud.pinned_runtime.fetch_named_relea
     }
     return yield* fetchReleaseAsset(
       input.httpClient,
-      cliReleaseAssetUrl(input.version, fileName, input.releaseBaseUrl),
+      cliReleaseAssetUrl(
+        input.version,
+        fileName,
+        cliReleaseDownloadBaseUrl(input.version, input.releaseBaseUrl).slice(
+          0,
+          -`/v${input.version}`.length,
+        ),
+      ),
       step,
       resume,
       onProgress,
