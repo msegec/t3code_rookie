@@ -35,9 +35,10 @@ export function assertFleetUpdateRouting(root) {
     "apps/web/src/components/ServerUpdateAction.tsx": ["serverEnvironment.updateServer"],
     "apps/web/src/components/sidebar/SidebarUpdatePill.tsx": [
       ".downloadUpdate()",
-      ".installUpdate(",
+      "installDesktopUpdate(",
       "DesktopUpdateStatusIcon",
     ],
+    "apps/web/src/components/desktopUpdate.logic.ts": [".installUpdate("],
     "scripts/build-desktop-artifact.ts": ["T3CODE_DESKTOP_UPDATE_REPOSITORY"],
   };
   for (const [file, tokens] of Object.entries(required)) {

@@ -110,7 +110,8 @@ function writeRoutingFixture(root) {
       "ensurePinnedRuntimeInstalled({ launcher.requestUpdate({ targetVersion",
     "apps/web/src/components/ServerUpdateAction.tsx": "serverEnvironment.updateServer",
     "apps/web/src/components/sidebar/SidebarUpdatePill.tsx":
-      ".downloadUpdate() .installUpdate(expectedVersion) DesktopUpdateStatusIcon",
+      ".downloadUpdate() installDesktopUpdate(bridge, expectedVersion) DesktopUpdateStatusIcon",
+    "apps/web/src/components/desktopUpdate.logic.ts": ".installUpdate(expectedVersion)",
     "scripts/build-desktop-artifact.ts": "T3CODE_DESKTOP_UPDATE_REPOSITORY",
     ...Object.fromEntries(fleetUpdateTests.map((file) => [file, ""])),
     ...Object.fromEntries(fleetUpdateBrowserTests.map((file) => [`apps/web/${file}`, ""])),
