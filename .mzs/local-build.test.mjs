@@ -550,6 +550,7 @@ NodeTest.test(
         name: `Desktop ${labels[target]} / Build ${labels[target]}`,
         conclusion: "success",
         labels: [`runner-${target}`],
+        runner_group_name: target === "mac-arm64" ? "Default" : "GitHub Actions",
         steps: smoke ? [{ name: "Smoke-test CLI archive", conclusion: smoke }] : [],
       });
     }
@@ -563,7 +564,11 @@ NodeTest.test(
     NodeAssert.equal(notes.match(/## How this was built/g).length, 1);
     NodeAssert.match(
       notes,
-      /- Linux x64: built\. CLI archive smoke test failed on runner-linux-x64\./,
+      /- Linux x64: built on github-hosted runner-linux-x64\. CLI archive smoke test failed on runner-linux-x64\./,
+    );
+    NodeAssert.match(
+      notes,
+      /- macOS arm64: built on self-hosted runner-mac-arm64\. CLI archive smoke test passed\./,
     );
     const smoke = Object.fromEntries(result.receipts.map((r) => [r.target, r.smoke]));
     NodeAssert.deepEqual(smoke["linux-arm64"], { status: "passed" });

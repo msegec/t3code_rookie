@@ -762,7 +762,7 @@ export function importHosted(root, directory, hosted) {
       target,
       sourceTree: plan.sourceTree,
       lockfileSha256: plan.lockfileSha256,
-      host: `github-hosted ${built.labels?.[0] ?? "unknown"}`,
+      host: `${built.runner_group_name === "GitHub Actions" ? "github-hosted" : "self-hosted"} ${built.labels?.[0] ?? "unknown"}`,
       hostedRun: run.url,
       signing: hostedSigning[platform],
       smoke,
@@ -776,18 +776,18 @@ export function importHosted(root, directory, hosted) {
   const notesPath = NodePath.join(directory, "release-notes.md");
   const heading = "## How this was built";
   const notes = NodeFS.readFileSync(notesPath, "utf8").split(`\n${heading}\n`)[0].trimEnd();
-  const results = receipts.map(({ target, smoke }) => {
+  const results = receipts.map(({ target, smoke, host }) => {
     const result =
       smoke.status === "passed"
         ? "CLI archive smoke test passed."
         : smoke.status === "failed"
           ? `${smoke.reason}.`
           : `CLI archive smoke test not run: ${smoke.reason}.`;
-    return `- ${hostedLabels[target]}: built. ${result}`;
+    return `- ${hostedLabels[target]}: built on ${host}. ${result}`;
   });
   NodeFS.writeFileSync(
     notesPath,
-    `${notes}\n\n${heading}\n\nBuilt from the stacked source on GitHub-hosted runners in [this run](${run.url}). Nothing is signed with a developer certificate or notarized, and the app bundles are unsigned.\n\n${results.join("\n")}\n`,
+    `${notes}\n\n${heading}\n\nBuilt from the stacked source in [this run](${run.url}), on the runners named below. A self-hosted runner is Mark's own machine. Nothing is signed with a developer certificate or notarized, and the app bundles are unsigned.\n\n${results.join("\n")}\n`,
   );
   return { result: "imported", identity: plan.identity, hostedRun: run.url, receipts };
 }
