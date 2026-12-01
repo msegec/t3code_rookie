@@ -45,3 +45,11 @@ NodeTest.test("hosted workflow builds one pinned source without secrets or publi
     ],
   );
 });
+
+NodeTest.test("hosted JS bundle carries the web asset manifest the desktop builder restores", () => {
+  const stage = workflow.indexOf(
+    'cp "$manifest" apps/server/dist/client/vite-manifest.release.json',
+  );
+  NodeAssert.ok(stage > workflow.indexOf("vp run build:desktop:bundle"));
+  NodeAssert.ok(stage < workflow.indexOf("- name: Upload JS bundle"));
+});
