@@ -6,6 +6,9 @@ import * as NodeURL from "node:url";
 import * as NodeProcess from "node:process";
 
 export const targets = ["linux-x64", "mac-arm64", "mac-x64", "linux-arm64"];
+// What this release ships. macOS is out while no hosted or self-hosted Mac
+// runner can take the job; local macOS builds still use `targets`.
+export const releaseTargets = ["linux-x64", "linux-arm64"];
 // The kit has no aarch64 C toolchain and node-pty ships no Linux prebuild, so these
 // come only from the hosted workflow through import-hosted.
 export const hostedTargets = ["linux-arm64"];
@@ -116,7 +119,7 @@ export function releasePlan(root, fleet, directory) {
     sourceTree: git(root, "rev-parse", "HEAD^{tree}"),
     lockfileSha256: fileHash(NodePath.join(root, "pnpm-lock.yaml")),
     fleet,
-    targets,
+    targets: releaseTargets,
     signing,
     unsupported: [
       {
@@ -644,13 +647,13 @@ export function verifyCollected(directory) {
     plan.schemaVersion !== 1 ||
     plan.identity !== sha(JSON.stringify({ fleet, nativeInputs: plan.nativeInputs ?? null })) ||
     JSON.stringify(plan.fleet) !== JSON.stringify(fleet) ||
-    JSON.stringify(plan.targets) !== JSON.stringify(targets) ||
+    JSON.stringify(plan.targets) !== JSON.stringify(releaseTargets) ||
     !Array.isArray(receipts) ||
-    receipts.length !== targets.length ||
-    new Set(receipts.map((receipt) => receipt.target)).size !== targets.length
+    receipts.length !== releaseTargets.length ||
+    new Set(receipts.map((receipt) => receipt.target)).size !== releaseTargets.length
   )
     throw new Error("Invalid collected build provenance");
-  for (const target of targets) {
+  for (const target of releaseTargets) {
     const receipt = receipts.find((entry) => entry.target === target);
     if (
       !receipt ||
@@ -678,7 +681,7 @@ export function verifyCollected(directory) {
           throw new Error(`Receipt asset mismatch: ${asset.name}`);
       }
   for (const name of [
-    "nightly-mac.yml",
+    ...(releaseTargets.includes("mac-arm64") ? ["nightly-mac.yml"] : []),
     "nightly-linux.yml",
     "release-notes.md",
     `t3-source-${fleet.version}.bundle`,
@@ -712,7 +715,7 @@ export function importHosted(root, directory, hosted) {
   const jobs = NodePath.join(directory, "jobs");
   NodeFS.rmSync(jobs, { recursive: true, force: true });
   NodeFS.rmSync(NodePath.join(directory, "artifacts"), { recursive: true, force: true });
-  const receipts = targets.map((target) => {
+  const receipts = releaseTargets.map((target) => {
     const [platform, arch] = target.split("-");
     const job = jobPlan(root, directory, plan, platform, arch);
     const label = hostedLabels[target];
@@ -797,7 +800,7 @@ export function collect(root, directory) {
   assertSource(root, fleet);
   if (JSON.stringify(releasePlan(root, fleet, directory)) !== JSON.stringify(plan))
     throw new Error("Build plan changed");
-  const receipts = targets.map((target) => verifyJob(directory, plan, ...target.split("-")));
+  const receipts = releaseTargets.map((target) => verifyJob(directory, plan, ...target.split("-")));
   const destination = NodePath.join(directory, "artifacts");
   if (NodeFS.existsSync(destination)) {
     const existing = verifyCollected(destination);

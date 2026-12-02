@@ -111,55 +111,9 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # Same targets as upstream release.yml, without signing secrets, so every
-  # build is unsigned or ad hoc. Linux runs on GitHub-hosted runners. macOS runs
-  # on a self-hosted runner labelled mzs-fleet-mac that Mark's Mac registers
-  # for one run, because hosted macOS runners were not being acquired.
-  desktop_mac_arm64:
-    name: Desktop macOS arm64
-    needs: [resolve, build_bundle]
-    uses: msegec/t3code_rookie/.github/workflows/release-desktop.yml@7037d7d94ada90863a47a1d13b7f4e4102d2f72b
-    with:
-      version: ${{ needs.resolve.outputs.version }}
-      ref: ${{ needs.resolve.outputs.ref }}
-      release_channel: nightly
-      relay_client_tracing: false
-      clerk_publishable_key: ""
-      clerk_jwt_template: ""
-      clerk_cli_oauth_client_id: ""
-      relay_url: ""
-      label: macOS arm64
-      runner: mzs-fleet-mac
-      platform: mac
-      target: dmg
-      arch: arm64
-      rust_target: aarch64-apple-darwin
-      resource_key: darwin-arm64
-      cli_archive: true
-      launch_check: true
-
-  desktop_mac_x64:
-    name: Desktop macOS x64
-    needs: [resolve, build_bundle]
-    uses: msegec/t3code_rookie/.github/workflows/release-desktop.yml@7037d7d94ada90863a47a1d13b7f4e4102d2f72b
-    with:
-      version: ${{ needs.resolve.outputs.version }}
-      ref: ${{ needs.resolve.outputs.ref }}
-      release_channel: nightly
-      relay_client_tracing: false
-      clerk_publishable_key: ""
-      clerk_jwt_template: ""
-      clerk_cli_oauth_client_id: ""
-      relay_url: ""
-      label: macOS x64
-      runner: mzs-fleet-mac
-      platform: mac
-      target: dmg
-      arch: x64
-      rust_target: x86_64-apple-darwin
-      resource_key: darwin-x64
-      cli_archive: false
-
+  # Linux targets of upstream release.yml on GitHub-hosted runners, without
+  # signing secrets, so every build is unsigned. macOS is out of this release:
+  # hosted macOS runners were not being acquired.
   desktop_linux_x64:
     name: Desktop Linux x64
     needs: [resolve, build_bundle]

@@ -14,6 +14,7 @@ import {
   importInputs,
   inventory,
   jobPlan,
+  releaseTargets,
   targets,
   signing,
   verifyCollected,
@@ -42,11 +43,11 @@ export function releaseFixture(t) {
     sourceTree: "d".repeat(40),
     lockfileSha256: "e".repeat(64),
     fleet,
-    targets,
+    targets: releaseTargets,
     signing,
   };
   NodeFS.writeFileSync(NodePath.join(directory, "mzs-fleet.json"), JSON.stringify(fleet));
-  const receipts = targets.map((target) => {
+  const receipts = releaseTargets.map((target) => {
     const [platform, arch] = target.split("-");
     const job = jobPlan("", directory, plan, platform, arch);
     const feed = {
@@ -526,7 +527,7 @@ NodeTest.test(
       "linux-arm64": "nightly-linux-arm64.yml",
     };
     const jobs = [];
-    for (const target of targets) {
+    for (const target of releaseTargets) {
       const [platform, arch] = target.split("-");
       const desktop = NodePath.join(hosted, `desktop-${platform}-${arch}`);
       NodeFS.mkdirSync(desktop, { recursive: true });
@@ -550,7 +551,7 @@ NodeTest.test(
         name: `Desktop ${labels[target]} / Build ${labels[target]}`,
         conclusion: "success",
         labels: [`runner-${target}`],
-        runner_group_name: target === "mac-arm64" ? "Default" : "GitHub Actions",
+        runner_group_name: target === "linux-arm64" ? "Default" : "GitHub Actions",
         steps: smoke ? [{ name: "Smoke-test CLI archive", conclusion: smoke }] : [],
       });
     }
@@ -568,14 +569,11 @@ NodeTest.test(
     );
     NodeAssert.match(
       notes,
-      /- macOS arm64: built on self-hosted runner-mac-arm64\. CLI archive smoke test passed\./,
+      /- Linux arm64: built on self-hosted runner-linux-arm64\. CLI archive smoke test passed\./,
     );
     const smoke = Object.fromEntries(result.receipts.map((r) => [r.target, r.smoke]));
     NodeAssert.deepEqual(smoke["linux-arm64"], { status: "passed" });
-    NodeAssert.deepEqual(smoke["mac-x64"], {
-      status: "not-run",
-      reason: "CLI archive unsupported for this target",
-    });
+    NodeAssert.deepEqual(Object.keys(smoke), ["linux-x64", "linux-arm64"]);
     NodeAssert.deepEqual(smoke["linux-x64"], {
       status: "failed",
       reason: "CLI archive smoke test failed on runner-linux-x64",

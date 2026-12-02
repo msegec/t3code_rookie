@@ -5,7 +5,7 @@ import * as NodeFS from "node:fs";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeTest from "node:test";
-import { desktopAssetName, inventory, jobPlan, targets, signing } from "./local-build.mjs";
+import { desktopAssetName, inventory, jobPlan, releaseTargets, signing } from "./local-build.mjs";
 const version = "0.0.41-nightly.20260916.1780.mzs.r123456abcdef";
 
 function fixture(t) {
@@ -31,10 +31,10 @@ function fixture(t) {
     sourceTree: "d".repeat(40),
     lockfileSha256: "e".repeat(64),
     fleet,
-    targets,
+    targets: releaseTargets,
     signing,
   };
-  const receipts = targets.map((target) => {
+  const receipts = releaseTargets.map((target) => {
     const [platform, arch] = target.split("-");
     const job = jobPlan("", root, plan, platform, arch);
     const feed = {
@@ -166,7 +166,7 @@ NodeTest.test("publishes a verified draft and an identical rerun performs no wri
 
 NodeTest.test("partial upload remains a draft and resumes without replacing assets", (t) => {
   const f = fixture(t);
-  NodeAssert.notEqual(f.run({ FAIL_ASSET: "nightly-mac.yml" }).status, 0);
+  NodeAssert.notEqual(f.run({ FAIL_ASSET: "nightly-linux.yml" }).status, 0);
   NodeAssert.equal(f.get().release.draft, true);
   const existing = f.get().release.assets.length;
   NodeAssert.ok(existing > 0);
@@ -186,7 +186,7 @@ NodeTest.test(
     f.set(state);
     NodeAssert.notEqual(f.run().status, 0);
     NodeAssert.deepEqual(f.get(), state);
-    NodeFS.writeFileSync(NodePath.join(f.release, "nightly-mac.yml"), "changed");
+    NodeFS.writeFileSync(NodePath.join(f.release, "nightly-linux.yml"), "changed");
     NodeAssert.match(f.run().stderr, /Collected assets changed/);
     NodeAssert.deepEqual(f.get(), state);
   },
@@ -238,23 +238,23 @@ NodeTest.test("failed publication resumes complete draft without uploading again
 
 NodeTest.test("resumes only an expected empty starter asset in an identical draft", (t) => {
   const f = fixture(t);
-  NodeAssert.notEqual(f.run({ FAIL_ASSET: "nightly-mac.yml" }).status, 0);
+  NodeAssert.notEqual(f.run({ FAIL_ASSET: "nightly-linux.yml" }).status, 0);
   const state = f.get();
-  state.release.assets.push({ id: 99, name: "nightly-mac.yml", size: 0, state: "starter" });
+  state.release.assets.push({ id: 99, name: "nightly-linux.yml", size: 0, state: "starter" });
   f.set(state);
   const result = f.run();
   NodeAssert.equal(result.status, 0, result.stderr);
   NodeAssert.deepEqual(
     f.get().writes.filter((entry) => entry.startsWith("delete:")),
-    ["delete:nightly-mac.yml"],
+    ["delete:nightly-linux.yml"],
   );
 });
 
 NodeTest.test("refuses changed draft identity before recovering starter assets", (t) => {
   const f = fixture(t);
-  NodeAssert.notEqual(f.run({ FAIL_ASSET: "nightly-mac.yml" }).status, 0);
+  NodeAssert.notEqual(f.run({ FAIL_ASSET: "nightly-linux.yml" }).status, 0);
   const state = f.get();
-  state.release.assets.push({ id: 99, name: "nightly-mac.yml", size: 0, state: "starter" });
+  state.release.assets.push({ id: 99, name: "nightly-linux.yml", size: 0, state: "starter" });
   state.release.body = "changed draft identity";
   f.set(state);
   NodeAssert.match(f.run().stderr, /incompatible immutable identity/);
@@ -263,11 +263,11 @@ NodeTest.test("refuses changed draft identity before recovering starter assets",
 
 for (const asset of [
   { id: 99, name: "unknown.zip", size: 0, state: "starter" },
-  { id: 99, name: "nightly-mac.yml", size: 3, state: "starter" },
+  { id: 99, name: "nightly-linux.yml", size: 3, state: "starter" },
 ]) {
   NodeTest.test(`preserves incompatible starter ${asset.name} size ${asset.size}`, (t) => {
     const f = fixture(t);
-    NodeAssert.notEqual(f.run({ FAIL_ASSET: "nightly-mac.yml" }).status, 0);
+    NodeAssert.notEqual(f.run({ FAIL_ASSET: "nightly-linux.yml" }).status, 0);
     const state = f.get();
     state.release.assets.push(asset);
     f.set(state);
