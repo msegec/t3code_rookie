@@ -6,6 +6,7 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeTest from "node:test";
 import {
+  collect,
   desktopAssetName,
   fileHash,
   build,
@@ -578,6 +579,12 @@ NodeTest.test(
       status: "failed",
       reason: "CLI archive smoke test failed on runner-linux-x64",
     });
+    NodeFS.writeFileSync(NodePath.join(f.directory, `t3-source-${version}.bundle`), "bundle");
+    const collected = collect(source, f.directory);
+    NodeAssert.deepEqual(
+      collected.assets.map((asset) => asset.name).filter((name) => name.startsWith("nightly-")),
+      ["nightly-linux-arm64.yml", "nightly-linux.yml"],
+    );
     const plan = JSON.parse(NodeFS.readFileSync(NodePath.join(f.directory, "build-plan.json")));
     for (const receipt of result.receipts) {
       NodeAssert.equal(receipt.hostedRun, url);

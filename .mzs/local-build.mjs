@@ -843,7 +843,8 @@ export function collect(root, directory) {
         buildEnvironment(fleet),
       );
     };
-    merge("mac", "nightly-mac.yml", "nightly-mac-x64.yml", "nightly-mac.yml");
+    if (releaseTargets.includes("mac-arm64"))
+      merge("mac", "nightly-mac.yml", "nightly-mac-x64.yml", "nightly-mac.yml");
     writeJson(NodePath.join(temporary, "build-provenance.json"), {
       plan,
       receipts,
