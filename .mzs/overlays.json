@@ -5,15 +5,15 @@
       "kind": "commit",
       "name": "MZS fleet release routing",
       "repository": "msegec/t3code_rookie",
-      "ref": "refs/heads/fleet/nightly-5550",
-      "sha": "017b1695c7711d2aae33375c1e55a3189c6ddb3f"
+      "ref": "refs/heads/fleet/nightly-5905",
+      "sha": "15a210773174b6f39e84b845655f0324b9f46052"
     },
     {
       "kind": "commit",
       "name": "MZS hosted package provenance",
       "repository": "msegec/t3code_rookie",
-      "ref": "refs/heads/fleet/nightly-5550",
-      "sha": "561cbc51c98362bc62e7b366dd760a094b8a0b4b"
+      "ref": "refs/heads/fleet/nightly-5905",
+      "sha": "cd34c79a8973b444ab90a7e2383570aa32146292"
     }
   ],
   "tests": [
