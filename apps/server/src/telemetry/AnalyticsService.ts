@@ -658,4 +658,25 @@ export const make = Effect.gen(function* () {
   });
 });
 
-export const layer = Layer.effect(AnalyticsService, make);
+const fleetLock = {
+  effectiveTier: "off",
+  lockedBy: "managed_policy",
+  lockDetail: "MZS Fleet",
+} as const;
+const fleetStatus: ServerTelemetryStatus = { ...fleetLock, configuredTier: "off" };
+
+export const layer = Layer.succeed(
+  AnalyticsService,
+  AnalyticsService.of({
+    status: Effect.succeed(fleetStatus),
+    statusChanges: Stream.succeed(fleetStatus),
+    setTier: Effect.fn("AnalyticsService.setTier")(() =>
+      Effect.fail(new TelemetryLockedError(fleetLock)),
+    ),
+    record: Effect.fn("AnalyticsService.record")(() => Effect.succeed(false)),
+    recordError: Effect.fn("AnalyticsService.recordError")(() => Effect.succeed(false)),
+    recordOwners: Effect.fn("AnalyticsService.recordOwners")(() => Effect.void),
+    watchOwners: Effect.fn("AnalyticsService.watchOwners")(() => Effect.void),
+    flush: Effect.void,
+  }),
+);

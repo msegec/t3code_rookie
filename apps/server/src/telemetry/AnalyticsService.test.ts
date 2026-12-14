@@ -24,6 +24,8 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as AnalyticsService from "./AnalyticsService.ts";
 
+const deliveryLayer = Layer.effect(AnalyticsService.AnalyticsService, AnalyticsService.make);
+
 const SentBatch = Schema.fromJsonString(
   Schema.Struct({
     schemaVersion: Schema.Literal(2),
@@ -73,7 +75,7 @@ const sentBy = <E>(
     );
     yield* Effect.flatMap(AnalyticsService.AnalyticsService, program).pipe(
       Effect.provide(
-        AnalyticsService.layer.pipe(
+        deliveryLayer.pipe(
           Layer.provide(
             Layer.mergeAll(
               ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "t3-telemetry-" }),
@@ -489,7 +491,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
     Effect.gen(function* () {
       const scope = yield* Scope.make();
       const context = yield* Layer.buildWithScope(
-        AnalyticsService.layer.pipe(
+        deliveryLayer.pipe(
           Layer.provide(
             Layer.mergeAll(
               ServerConfig.ServerConfig.layerTest(process.cwd(), { prefix: "t3-telemetry-" }),

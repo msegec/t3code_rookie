@@ -2585,7 +2585,7 @@ const AGENT_FEEDBACK_MODE_LABELS: Record<AgentFeedbackMode, string> = {
 const AGENT_FEEDBACK_MODE_DESCRIPTIONS: Record<AgentFeedbackMode, string> = {
   off: msg("Agents send no feedback to the T3 team."),
   "on-request": msg(
-    "When you ask, agents show you a short report about T3 Code and send it to the T3 team if you approve.",
+    "Review each requested report before approval. Fleet servers keep it local. Other servers may send it to the T3 team.",
   ),
   auto: msg(
     "Agents also report T3 Code problems they hit on their own, such as a T3 tool that failed.",

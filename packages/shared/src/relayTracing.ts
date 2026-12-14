@@ -240,13 +240,15 @@ export function makeConsent(isAllowed: () => boolean): RelayTracingConsent {
   return { current, update: current };
 }
 
+export const layerDisabled = Layer.succeed(RelayClientTracer, Option.none());
+
 export function layer(
   config: RelayClientTracingConfig | null,
   resource: RelayClientTracingResource,
   options?: { readonly consent?: RelayTracingConsent },
 ): Layer.Layer<never, never, HttpClient.HttpClient> {
   if (config === null) {
-    return Layer.succeed(RelayClientTracer, Option.none());
+    return layerDisabled;
   }
   const consent = options?.consent ?? { current: () => 0, update: () => {} };
 
