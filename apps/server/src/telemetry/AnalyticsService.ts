@@ -416,4 +416,12 @@ export const make = Effect.gen(function* () {
   return AnalyticsService.of({ record, flush, recordOwners });
 });
 
-export const layer = Layer.effect(AnalyticsService, make);
+// Fleet installs never start the uploader, even when the host requests telemetry.
+export const layer = Layer.succeed(
+  AnalyticsService,
+  AnalyticsService.of({
+    record: Effect.fn("AnalyticsService.record")(() => Effect.succeed(false)),
+    recordOwners: Effect.fn("AnalyticsService.recordOwners")(() => Effect.void),
+    flush: Effect.void,
+  }),
+);
