@@ -5,15 +5,22 @@
       "kind": "commit",
       "name": "MZS fleet release routing",
       "repository": "msegec/t3code_rookie",
-      "ref": "refs/heads/fleet/nightly-5905",
-      "sha": "15a210773174b6f39e84b845655f0324b9f46052"
+      "ref": "refs/heads/fleet/routing-6235",
+      "sha": "6f745f63113f05a8e09375e8703832ce703658e7"
     },
     {
       "kind": "commit",
       "name": "MZS hosted package provenance",
       "repository": "msegec/t3code_rookie",
-      "ref": "refs/heads/fleet/nightly-5905",
-      "sha": "cd34c79a8973b444ab90a7e2383570aa32146292"
+      "ref": "refs/heads/fleet/provenance-6235",
+      "sha": "b8f7011a6886b8b2214f83f7b0a95788b805ec51"
+    },
+    {
+      "kind": "commit",
+      "name": "Disable product analytics, relay tracing and mobile crash uploads",
+      "repository": "msegec/t3code_rookie",
+      "ref": "refs/heads/fleet/nightly-6235",
+      "sha": "8712bfd4851e8ef4017a7bc1e66cdada865c10ae"
     }
   ],
   "tests": [
@@ -23,7 +30,8 @@
     "scripts/build-desktop-artifact.fleet.test.ts",
     "packages/shared/src/fleetRelease.test.ts",
     "packages/ssh/src/tunnel.test.ts",
-    "packages/shared/src/cliRelease.test.ts"
+    "packages/shared/src/cliRelease.test.ts",
+    "apps/server/src/telemetry/FleetPrivacy.test.ts"
   ],
   "trackedPullRequests": [
     7972,

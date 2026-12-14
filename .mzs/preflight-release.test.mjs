@@ -134,7 +134,7 @@ for (const failedStage of ["typecheck", "electron", "tests"]) {
 const fs = require("node:fs");
 const args = process.argv.slice(2);
 fs.appendFileSync("commands.jsonl", JSON.stringify(args) + "\\n");
-if (args.includes(${JSON.stringify({ typecheck: "typecheck", electron: "ensure:electron", tests: "test" }[failedStage])})) {
+if (args.includes(${JSON.stringify({ typecheck: "check", electron: "ensure:electron", tests: "test" }[failedStage])})) {
   process.exitCode = 7;
 }
 `,
@@ -162,8 +162,11 @@ if (args.includes(${JSON.stringify({ typecheck: "typecheck", electron: "ensure:e
       .map((line) => JSON.parse(line));
     NodeAssert.equal(commands.length, { typecheck: 2, electron: 3, tests: 4 }[failedStage]);
     NodeAssert.deepEqual(commands[0], ["i", "--frozen-lockfile", "--ignore-scripts"]);
-    NodeAssert.equal(commands[1].at(-1), "typecheck");
-    NodeAssert.ok(!commands.some((args) => args.includes("effect-tsgo")));
+    NodeAssert.deepEqual(commands[1], [
+      "exec", "effect-tsgo", "vp", "check", "--no-fmt",
+      "apps/server", "apps/web", "apps/desktop", "apps/mobile",
+      "packages/contracts", "packages/client-runtime", "packages/shared", "scripts",
+    ]);
     if (failedStage !== "typecheck") {
       NodeAssert.deepEqual(commands[2], ["run", "--filter", "@t3tools/desktop", "ensure:electron"]);
     }

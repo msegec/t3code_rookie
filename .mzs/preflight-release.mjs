@@ -158,18 +158,19 @@ function preflight(root, manifestPath, version) {
   };
   step("install", "vp", ["i", "--frozen-lockfile", "--ignore-scripts"]);
   step("typecheck", "vp", [
-    "run",
-    ...[
-      "t3",
-      "@t3tools/web",
-      "@t3tools/desktop",
-      "@t3tools/mobile",
-      "@t3tools/contracts",
-      "@t3tools/client-runtime",
-      "@t3tools/shared",
-      "@t3tools/scripts",
-    ].flatMap((name) => ["--filter", name]),
-    "typecheck",
+    "exec",
+    "effect-tsgo",
+    "vp",
+    "check",
+    "--no-fmt",
+    "apps/server",
+    "apps/web",
+    "apps/desktop",
+    "apps/mobile",
+    "packages/contracts",
+    "packages/client-runtime",
+    "packages/shared",
+    "scripts",
   ]);
   step("electron", "vp", ["run", "--filter", "@t3tools/desktop", "ensure:electron"]);
   withUnstampedVersions(root, version, () => {
