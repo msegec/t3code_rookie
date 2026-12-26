@@ -5,18 +5,16 @@ import * as NodePath from "node:path";
 import * as NodeURL from "node:url";
 import * as NodeProcess from "node:process";
 
-export const targets = ["linux-x64", "mac-arm64", "mac-x64", "linux-arm64"];
-// What this release ships. macOS is out while no hosted or self-hosted Mac
-// runner can take the job; local macOS builds still use `targets`.
-export const releaseTargets = ["linux-x64", "linux-arm64"];
-// The kit has no aarch64 C toolchain and node-pty ships no Linux prebuild, so these
-// come only from the hosted workflow through import-hosted.
-export const hostedTargets = ["linux-arm64"];
+export const targets = ["linux-x64", "linux-arm64", "mac-arm64", "mac-x64", "win-x64", "win-arm64"];
+export const releaseTargets = targets;
+export const hostedTargets = ["linux-arm64", "win-x64", "win-arm64"];
 const hostedLabels = {
   "linux-x64": "Linux x64",
   "linux-arm64": "Linux arm64",
   "mac-arm64": "macOS arm64",
   "mac-x64": "macOS x64",
+  "win-x64": "Windows x64",
+  "win-arm64": "Windows arm64",
 };
 const smokeValid = (smoke) =>
   ["passed", "not-run", "failed"].includes(smoke?.status) &&
@@ -245,8 +243,9 @@ export function desktopAssetName(platform, arch, version) {
   if (platform === "linux") return `T3-Code-Nightly-${arch === "x64" ? "x86_64" : arch}.AppImage`;
   return `T3-Code-${version}-${arch}.${{ mac: "zip", win: "exe" }[platform]}`;
 }
-function requireAssets(job, assets, version) {
+function requireAssets(job, assets, version, hostedRun) {
   const required = [desktopAssetName(job.platform, job.arch, version)];
+  if (hostedRun && job.platform === "mac") required.push(`T3-Code-${version}-${job.arch}.dmg`);
   if (job.archive) required.push(job.archive);
   for (const name of required)
     if (!assets.some((asset) => asset.name === name))
@@ -277,7 +276,7 @@ export function verifyJob(directory, plan, platform, arch) {
   const assets = inventory(job.artifacts);
   if (JSON.stringify(assets) !== JSON.stringify(receipt.assets))
     throw new Error(`Changed assets: ${target}`);
-  requireAssets(job, assets, plan.fleet.version);
+  requireAssets(job, assets, plan.fleet.version, receipt.hostedRun);
   return receipt;
 }
 function inputPath(root, relative) {
@@ -664,7 +663,7 @@ export function verifyCollected(directory) {
       !smokeValid(receipt.smoke)
     )
       throw new Error(`Invalid collected receipt: ${target}`);
-    requireAssets(jobPlan("", "", plan, ...target.split("-")), receipt.assets, fleet.version);
+    requireAssets(jobPlan("", "", plan, ...target.split("-")), receipt.assets, fleet.version, receipt.hostedRun);
   }
   const actual = inventory(directory);
   if (
@@ -681,7 +680,9 @@ export function verifyCollected(directory) {
           throw new Error(`Receipt asset mismatch: ${asset.name}`);
       }
   for (const name of [
-    ...(releaseTargets.includes("mac-arm64") ? ["nightly-mac.yml"] : []),
+    "nightly-mac.yml",
+    "nightly.yml",
+    "nightly-linux-arm64.yml",
     "nightly-linux.yml",
     "release-notes.md",
     `t3-source-${fleet.version}.bundle`,
@@ -771,7 +772,7 @@ export function importHosted(root, directory, hosted) {
       smoke,
       assets: inventory(job.artifacts),
     };
-    requireAssets(job, receipt.assets, fleet.version);
+    requireAssets(job, receipt.assets, fleet.version, receipt.hostedRun);
     writeJson(NodePath.join(jobs, target, "receipt.json"), receipt);
     return receipt;
   });
@@ -790,7 +791,7 @@ export function importHosted(root, directory, hosted) {
   });
   NodeFS.writeFileSync(
     notesPath,
-    `${notes}\n\n${heading}\n\nBuilt from the stacked source in [this run](${run.url}), on the runners named below. A self-hosted runner is Mark's own machine. Nothing is signed with a developer certificate or notarized, and the app bundles are unsigned.\n\n${results.join("\n")}\n`,
+    `${notes}\n\n${heading}\n\nBuilt from the stacked source in [this run](${run.url}), on the runners named below. Nothing is signed with a developer certificate or notarized, and the app bundles are unsigned.\n\n${results.join("\n")}\n`,
   );
   return { result: "imported", identity: plan.identity, hostedRun: run.url, receipts };
 }
@@ -843,8 +844,8 @@ export function collect(root, directory) {
         buildEnvironment(fleet),
       );
     };
-    if (releaseTargets.includes("mac-arm64"))
-      merge("mac", "nightly-mac.yml", "nightly-mac-x64.yml", "nightly-mac.yml");
+    merge("mac", "nightly-mac.yml", "nightly-mac-x64.yml", "nightly-mac.yml");
+    merge("win", "nightly-win-x64.yml", "nightly-win-arm64.yml", "nightly.yml");
     writeJson(NodePath.join(temporary, "build-provenance.json"), {
       plan,
       receipts,

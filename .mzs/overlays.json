@@ -5,22 +5,22 @@
       "kind": "commit",
       "name": "MZS fleet release routing",
       "repository": "msegec/t3code_rookie",
-      "ref": "refs/heads/fleet/routing-6465",
-      "sha": "d3228d72e70a50ba8d51704a880385dbe8d233a9"
+      "ref": "refs/heads/fleet/routing-6820",
+      "sha": "afbb794e1ee82f8daad83694ebaf2fb00e69c4c6"
     },
     {
       "kind": "commit",
       "name": "MZS hosted package provenance",
       "repository": "msegec/t3code_rookie",
-      "ref": "refs/heads/fleet/provenance-6465",
-      "sha": "82ce2d66157bbfa742890cfcdb44b22c72748379"
+      "ref": "refs/heads/fleet/provenance-6820",
+      "sha": "dbe2127e13fbe4f3aee32db77c0658666cc5e89e"
     },
     {
       "kind": "commit",
       "name": "Disable product analytics, relay tracing and mobile crash uploads",
       "repository": "msegec/t3code_rookie",
-      "ref": "refs/heads/fleet/nightly-6465",
-      "sha": "31e655795e03541d2f48b999afd1eaf9ce27283c"
+      "ref": "refs/heads/fleet/nightly-6820",
+      "sha": "2457894366f4c7befb6e2637e43ad51c4456ba95"
     }
   ],
   "tests": [
@@ -31,7 +31,10 @@
     "packages/shared/src/fleetRelease.test.ts",
     "packages/ssh/src/tunnel.test.ts",
     "packages/shared/src/cliRelease.test.ts",
-    "apps/server/src/telemetry/FleetPrivacy.test.ts"
+    "apps/server/src/telemetry/FleetPrivacy.test.ts",
+    "apps/server/src/telemetry/AnalyticsService.test.ts",
+    "apps/server/src/cloud/relayTracing.test.ts",
+    "scripts/merge-update-manifests.test.ts"
   ],
   "trackedPullRequests": [
     7972,

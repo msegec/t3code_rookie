@@ -56,6 +56,8 @@ export function releaseFixture(t) {
       "mac-x64": "nightly-mac-x64.yml",
       "linux-x64": "nightly-linux.yml",
       "linux-arm64": "nightly-linux-arm64.yml",
+      "win-x64": "nightly-win-x64.yml",
+      "win-arm64": "nightly-win-arm64.yml",
     }[target];
     NodeFS.mkdirSync(job.artifacts, { recursive: true });
     for (const name of [
@@ -483,6 +485,9 @@ NodeTest.test(
     NodeFS.rmSync(NodePath.join(f.directory, "jobs"), { recursive: true });
     const source = NodePath.join(f.directory, "source");
     const files = {
+      "scripts/merge-update-manifests.ts": `import fs from "node:fs";
+        const [first, second, output] = process.argv.slice(-3);
+        fs.writeFileSync(output, [first,second].map(file => fs.readFileSync(file,"utf8")).join(","));`,
       "apps/server/package.json": JSON.stringify({ version }),
       "apps/desktop/package.json": JSON.stringify({ version }),
       "apps/web/package.json": JSON.stringify({ version }),
@@ -520,12 +525,16 @@ NodeTest.test(
       "linux-arm64": "Linux arm64",
       "mac-arm64": "macOS arm64",
       "mac-x64": "macOS x64",
+      "win-x64": "Windows x64",
+      "win-arm64": "Windows arm64",
     };
     const feeds = {
       "mac-arm64": "nightly-mac.yml",
       "mac-x64": "nightly-mac-x64.yml",
       "linux-x64": "nightly-linux.yml",
       "linux-arm64": "nightly-linux-arm64.yml",
+      "win-x64": "nightly-win-x64.yml",
+      "win-arm64": "nightly-win-arm64.yml",
     };
     const jobs = [];
     for (const target of releaseTargets) {
@@ -534,6 +543,7 @@ NodeTest.test(
       NodeFS.mkdirSync(desktop, { recursive: true });
       for (const name of [
         desktopAssetName(platform, arch, version),
+        ...(platform === "mac" ? [`T3-Code-${version}-${arch}.dmg`] : []),
         feeds[target],
         "builder-debug.yml",
       ])
@@ -544,10 +554,18 @@ NodeTest.test(
         const stem = job.archive.replace(/\.(zip|tar\.gz)$/, "");
         NodeFS.mkdirSync(NodePath.join(cli, stem), { recursive: true });
         NodeFS.writeFileSync(NodePath.join(cli, stem, "mzs-fleet.json"), metadata);
-        run("tar", ["-czf", job.archive, stem], cli);
+        if (platform === "win") run("zip", ["-qr", job.archive, stem], cli);
+        else run("tar", ["-czf", job.archive, stem], cli);
         NodeFS.rmSync(NodePath.join(cli, stem), { recursive: true });
       }
-      const smoke = target === "linux-x64" ? "failure" : job.archive ? "success" : undefined;
+      if (platform === "win")
+        jobs.push({
+          name: `Desktop ${labels[target]} / Verify`,
+          conclusion: "success",
+          labels: [`verify-${target}`],
+          steps: [{ name: "Smoke-test CLI archive", conclusion: "success" }],
+        });
+      const smoke = platform === "win" ? "skipped" : target === "linux-x64" ? "failure" : job.archive ? "success" : undefined;
       jobs.push({
         name: `Desktop ${labels[target]} / Build ${labels[target]}`,
         conclusion: "success",
@@ -574,7 +592,10 @@ NodeTest.test(
     );
     const smoke = Object.fromEntries(result.receipts.map((r) => [r.target, r.smoke]));
     NodeAssert.deepEqual(smoke["linux-arm64"], { status: "passed" });
-    NodeAssert.deepEqual(Object.keys(smoke), ["linux-x64", "linux-arm64"]);
+    NodeAssert.deepEqual(Object.keys(smoke), releaseTargets);
+    NodeAssert.equal(smoke["mac-x64"].status, "not-run");
+    NodeAssert.equal(smoke["win-x64"].status, "passed");
+    NodeAssert.equal(smoke["win-arm64"].status, "passed");
     NodeAssert.deepEqual(smoke["linux-x64"], {
       status: "failed",
       reason: "CLI archive smoke test failed on runner-linux-x64",
@@ -583,8 +604,15 @@ NodeTest.test(
     const collected = collect(source, f.directory);
     NodeAssert.deepEqual(
       collected.assets.map((asset) => asset.name).filter((name) => name.startsWith("nightly-")),
-      ["nightly-linux-arm64.yml", "nightly-linux.yml"],
+      [
+        "nightly-linux-arm64.yml", "nightly-linux.yml", "nightly-mac-x64.yml", "nightly-mac.yml",
+        "nightly-win-arm64.yml", "nightly-win-x64.yml",
+      ],
     );
+    NodeAssert.equal(NodeFS.readFileSync(NodePath.join(collected.directory, "nightly.yml"), "utf8"),
+      "nightly-win-x64.yml,nightly-win-arm64.yml");
+    NodeAssert.equal(NodeFS.readFileSync(NodePath.join(collected.directory, "nightly-mac.yml"), "utf8"),
+      "nightly-mac.yml,nightly-mac-x64.yml");
     const plan = JSON.parse(NodeFS.readFileSync(NodePath.join(f.directory, "build-plan.json")));
     for (const receipt of result.receipts) {
       NodeAssert.equal(receipt.hostedRun, url);
@@ -597,6 +625,10 @@ NodeTest.test(
       /hosted runners/,
     );
 
+    const dmg = NodePath.join(hosted, "desktop-mac-x64", `T3-Code-${version}-x64.dmg`);
+    NodeFS.unlinkSync(dmg);
+    NodeAssert.throws(() => importHosted(source, f.directory, hosted), /Missing mac-x64 artifact/);
+    NodeFS.writeFileSync(dmg, "restored");
     NodeFS.writeFileSync(
       NodePath.join(f.directory, "mzs-fleet.json"),
       JSON.stringify({ ...f.fleet, overlays: [{}] }),
