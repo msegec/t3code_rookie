@@ -1,6 +1,6 @@
 name: MZS fleet hosted build
 
-# Builds one reviewed fleet source on free public-repository runners with
+# Uses standard public runners and one temporary Mac runner per architecture with
 # upstream's release-desktop.yml, pinned to that source. It only uploads run
 # artifacts: assembly, review and publication happen locally afterwards.
 
@@ -127,7 +127,7 @@ jobs:
       clerk_cli_oauth_client_id: ""
       relay_url: ""
       label: macOS arm64
-      runner: macos-26
+      runner: fleet-mac-${{ github.run_id }}-arm64
       platform: mac
       target: dmg
       arch: arm64
@@ -150,7 +150,7 @@ jobs:
       clerk_cli_oauth_client_id: ""
       relay_url: ""
       label: macOS x64
-      runner: macos-26
+      runner: fleet-mac-${{ github.run_id }}-x64
       platform: mac
       target: dmg
       arch: x64

@@ -38,8 +38,8 @@ NodeTest.test("hosted workflow builds one pinned source without secrets or publi
     [
       "ubuntu-24.04",
       "ubuntu-24.04",
-      "macos-26",
-      "macos-26",
+      "fleet-mac-${{ github.run_id }}-arm64",
+      "fleet-mac-${{ github.run_id }}-x64",
       "ubuntu-24.04",
       "ubuntu-24.04-arm",
       "ubuntu-24.04",
